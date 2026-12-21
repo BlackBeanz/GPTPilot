@@ -2,8 +2,8 @@
 
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
-    <AssemblyName>ClaudePilot</AssemblyName>
-    <RootNamespace>ClaudePilot</RootNamespace>
+    <AssemblyName>GPTPilot</AssemblyName>
+    <RootNamespace>GPTPilot</RootNamespace>
     <KSPDir Condition="'$(KSPDir)' == ''">..\..\KSP_x64_Data\Managed</KSPDir>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
@@ -49,3 +49,4 @@
   </ItemGroup>
 
 </Project>
+

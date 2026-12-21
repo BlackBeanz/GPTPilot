@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     public class TelemetryHUD
     {
@@ -65,3 +65,4 @@ namespace ClaudePilot
         }
     }
 }
+

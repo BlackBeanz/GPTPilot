@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     public class ScienceController
     {
@@ -1001,3 +1001,4 @@ namespace ClaudePilot
         }
     }
 }
+

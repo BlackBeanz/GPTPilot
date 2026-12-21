@@ -1,0 +1,8 @@
+GPTPILOT_CONFIG
+{
+    model = gpt-5.4-mini
+    enableMcpServer = True
+    mcpPort = 8745
+    maxHistoryMessages = 80
+    enableTelemetryHUD = True
+}

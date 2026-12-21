@@ -2,12 +2,12 @@ using System;
 using UnityEngine;
 using KSP.UI.Screens;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     [KSPAddon(KSPAddon.Startup.EveryScene, false)]
-    public class ClaudePilotAddon : MonoBehaviour
+    public class GPTPilotAddon : MonoBehaviour
     {
-        public static ClaudePilotAddon Instance { get; private set; }
+        public static GPTPilotAddon Instance { get; private set; }
 
         private ChatWindow chatWindow;
         private TelemetryHUD telemetryHUD;
@@ -35,7 +35,7 @@ namespace ClaudePilot
 
         private static void Log(string msg)
         {
-            Debug.Log("[ClaudePilot] " + msg);
+            Debug.Log("[GPTPilot] " + msg);
         }
 
         private void Awake()
@@ -89,7 +89,7 @@ namespace ClaudePilot
 
                 toolExecutor = new ToolExecutor(telemetryProvider, mechJebBridge, kramaxBridge, flightController, craftFileManager, missionPlanner, sceneController, scienceController);
                 claudeClient = new ClaudeClient(toolExecutor);
-                Log("Claude client created.");
+                Log("OpenAI client created.");
 
                 // Check if we need to resume from a scene change
                 if (ClaudeClient.HasPendingAction)
@@ -110,7 +110,7 @@ namespace ClaudePilot
                 // Only show ready message on first load, not every scene switch
                 if (!hasShownReady)
                 {
-                    chatWindow.AddMessage("system", "ClaudePilot ready. Model: " + Settings.ModelDisplayName + ". Press Alt+P or use toolbar button.");
+                    chatWindow.AddMessage("system", "GPTPilot ready. Model: " + Settings.ModelDisplayName + ". Press Alt+P or use toolbar button.");
                     hasShownReady = true;
                 }
 
@@ -302,7 +302,6 @@ namespace ClaudePilot
 
             Log("Auto-notify: " + eventMessage);
             chatWindow.AddMessage("system", "[Event] " + eventMessage);
-            claudeClient.SendMessage("[AUTOPILOT_EVENT] " + eventMessage);
         }
 
         private void OnGUI()
@@ -354,3 +353,4 @@ namespace ClaudePilot
         }
     }
 }
+

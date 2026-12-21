@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     public class CraftFileManager
     {
@@ -701,7 +701,7 @@ namespace ClaudePilot
                 var root = new ConfigNode();
                 root.AddValue("ship", name);
                 root.AddValue("version", "1.12.5");
-                root.AddValue("description", "Designed by ClaudePilot AI");
+                root.AddValue("description", "Designed by GPTPilot AI");
                 root.AddValue("type", facility == "SPH" ? "SPH" : "VAB");
 
                 // Parse parts from JSON
@@ -876,3 +876,4 @@ namespace ClaudePilot
         }
     }
 }
+

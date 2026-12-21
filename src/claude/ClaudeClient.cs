@@ -5,7 +5,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     public class ClaudeClient
     {
@@ -53,7 +53,7 @@ namespace ClaudePilot
         public ClaudeClient(ToolExecutor toolExecutor)
         {
             this.toolExecutor = toolExecutor;
-            Debug.Log("[ClaudePilot] ClaudeClient created (OpenAI format mode).");
+            Debug.Log("[GPTPilot] ClaudeClient created (OpenAI format mode).");
         }
 
         public void ProcessMainThreadQueue()
@@ -64,7 +64,7 @@ namespace ClaudePilot
                 {
                     var action = mainThreadQueue.Dequeue();
                     try { action(); }
-                    catch (Exception ex) { Debug.LogError("[ClaudePilot] Callback error: " + ex.Message); }
+                    catch (Exception ex) { Debug.LogError("[GPTPilot] Callback error: " + ex.Message); }
                 }
             }
         }
@@ -73,7 +73,7 @@ namespace ClaudePilot
         {
             stopRequested = true;
             pendingContinue = false;
-            Debug.Log("[ClaudePilot] Stop requested.");
+            Debug.Log("[GPTPilot] Stop requested.");
         }
 
         // Called when scene changes - check if we need to resume
@@ -81,12 +81,12 @@ namespace ClaudePilot
         {
             if (pendingContinue && messages.Count > 0)
             {
-                Debug.Log("[ClaudePilot] Scene changed, resuming conversation loop at step " + pendingLoop);
+                Debug.Log("[GPTPilot] Scene changed, resuming conversation loop at step " + pendingLoop);
                 pendingContinue = false;
                 isBusy = true;
                 stopRequested = false;
-                if (ClaudePilotAddon.Instance != null)
-                    ClaudePilotAddon.Instance.StartCoroutine(ConversationLoop(pendingLoop));
+                if (GPTPilotAddon.Instance != null)
+                    GPTPilotAddon.Instance.StartCoroutine(ConversationLoop(pendingLoop));
             }
         }
 
@@ -104,15 +104,16 @@ namespace ClaudePilot
             messages.Add(new MessageEntry { role = "user", content = userMessage });
             TrimHistory();
 
-            if (ClaudePilotAddon.Instance != null)
-                ClaudePilotAddon.Instance.StartCoroutine(ConversationLoop(0));
+            if (GPTPilotAddon.Instance != null)
+                GPTPilotAddon.Instance.StartCoroutine(ConversationLoop(0));
             else
-                Debug.LogError("[ClaudePilot] No addon instance to run coroutine!");
+                Debug.LogError("[GPTPilot] No addon instance to run coroutine!");
         }
 
         private IEnumerator ConversationLoop(int startLoop)
         {
-            const int maxToolLoops = 100;
+            const int maxToolLoops = 12;
+            if (startLoop > 0 && !Settings.allowActions) { isBusy = false; chatWindow?.AddMessage("system", "Scene changed. Control paused. Review state before continuing."); yield break; }
 
             string lastScene = HighLogic.LoadedScene.ToString();
 
@@ -120,7 +121,7 @@ namespace ClaudePilot
             {
                 if (stopRequested)
                 {
-                    Debug.Log("[ClaudePilot] Stopping at user request.");
+                    Debug.Log("[GPTPilot] Stopping at user request.");
                     if (chatWindow != null)
                     {
                         chatWindow.AddMessage("system", "[Stopped by user]");
@@ -132,17 +133,19 @@ namespace ClaudePilot
                 }
 
                 string requestJson = BuildOpenAIRequestJson();
-                string baseUrl = string.IsNullOrEmpty(Settings.apiBaseUrl) ? "http://127.0.0.1:9212" : Settings.apiBaseUrl;
-                // Convert /v1/messages to /v1/chat/completions if needed
-                string apiUrl = baseUrl;
-                if (apiUrl.EndsWith("/v1/messages"))
-                    apiUrl = apiUrl.Substring(0, apiUrl.Length - "/v1/messages".Length) + "/v1/chat/completions";
-                else if (!apiUrl.EndsWith("/v1/chat/completions"))
-                    apiUrl = apiUrl.TrimEnd('/') + "/v1/chat/completions";
+                const string apiUrl = "https://api.openai.com/v1/chat/completions";
+                if (string.IsNullOrWhiteSpace(Settings.apiKey))
+                {
+                    chatWindow?.AddMessage("error", "Set OPENAI_API_KEY before launching KSP. MCP works independently.");
+                    chatWindow?.SetStatus("Ready");
+                    isBusy = false;
+                    yield break;
+                }
 
-                Debug.Log("[ClaudePilot] Sending OpenAI request (loop " + loop + ") to " + apiUrl + ", length=" + requestJson.Length);
+                Debug.Log("[GPTPilot] Sending OpenAI request (loop " + loop + ") to " + apiUrl + ", length=" + requestJson.Length);
 
                 var request = new UnityWebRequest(apiUrl, "POST");
+                request.redirectLimit = 0;
                 byte[] bodyRaw = Encoding.UTF8.GetBytes(requestJson);
                 request.uploadHandler = new UploadHandlerRaw(bodyRaw);
                 request.downloadHandler = new DownloadHandlerBuffer();
@@ -159,40 +162,8 @@ namespace ClaudePilot
 
                 if (request.isNetworkError || request.isHttpError)
                 {
-                    string errBody = (request.downloadHandler != null) ? request.downloadHandler.text : "";
-                    string errMsg = "API Error: " + request.error;
-                    if (!string.IsNullOrEmpty(errBody))
-                        errMsg += " - " + errBody;
-                    Debug.LogError("[ClaudePilot] " + errMsg);
-
-                    // Retry once on 400
-                    if (request.responseCode == 400 && loop < 1)
-                    {
-                        Debug.Log("[ClaudePilot] Got 400, retrying in 2s...");
-                        yield return new WaitForSeconds(2);
-
-                        requestJson = BuildOpenAIRequestJson();
-                        request = new UnityWebRequest(apiUrl, "POST");
-                        bodyRaw = Encoding.UTF8.GetBytes(requestJson);
-                        request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-                        request.downloadHandler = new DownloadHandlerBuffer();
-                        request.SetRequestHeader("Content-Type", "application/json");
-                        request.SetRequestHeader("Authorization", "Bearer " + Settings.apiKey);
-                        request.timeout = 180;
-                        yield return request.SendWebRequest();
-
-                        if (!request.isNetworkError && !request.isHttpError)
-                        {
-                            responseBody = request.downloadHandler.text;
-                            Debug.Log("[ClaudePilot] Retry succeeded");
-                            goto ResponseOK;
-                        }
-
-                        errBody = (request.downloadHandler != null) ? request.downloadHandler.text : "";
-                        errMsg = "API Error (retry failed): " + request.error + " - " + errBody;
-                        Debug.LogError("[ClaudePilot] " + errMsg);
-                    }
-
+                    string errMsg = "OpenAI request failed (" + request.responseCode + "). Check model, key, network and billing.";
+                    request.Dispose();
                     if (chatWindow != null)
                     {
                         chatWindow.streamingMessage = null;
@@ -204,11 +175,13 @@ namespace ClaudePilot
                 }
 
                 responseBody = request.downloadHandler.text;
-                Debug.Log("[ClaudePilot] Response received, length=" + responseBody.Length);
+                if (stopRequested) { request.Dispose(); isBusy = false; chatWindow?.SetStatus("Stopped"); yield break; }
+                Debug.Log("[GPTPilot] Response received, length=" + responseBody.Length);
 
-                ResponseOK:
+                request.Dispose();
                 var parsed = ParseOpenAIResponse(responseBody);
 
+                if (parsed.toolCalls.Count == 0 && string.IsNullOrWhiteSpace(parsed.fullText)) parsed.fullText = "No readable response. Check model and output limit.";
                 if (parsed.toolCalls.Count == 0)
                 {
                     messages.Add(new MessageEntry { role = "assistant", content = parsed.fullText });
@@ -219,7 +192,7 @@ namespace ClaudePilot
                         chatWindow.AddMessage("assistant", parsed.fullText);
                         chatWindow.SetStatus("Ready");
                     }
-                    Debug.Log("[ClaudePilot] Response complete (no tools).");
+                    Debug.Log("[GPTPilot] Response complete (no tools).");
                     isBusy = false;
                     yield break;
                 }
@@ -238,9 +211,12 @@ namespace ClaudePilot
                 // Execute tools and collect results
                 foreach (var toolCall in parsed.toolCalls)
                 {
-                    if (stopRequested) break;
+                    if (stopRequested) {
+                        messages.Add(new ToolResultEntry { toolCallId = toolCall.id, content = "Cancelled" });
+                        continue;
+                    }
 
-                    Debug.Log("[ClaudePilot] Executing tool: " + toolCall.name);
+                    Debug.Log("[GPTPilot] Executing tool: " + toolCall.name);
                     if (chatWindow != null)
                         chatWindow.SetStatus("Running: " + toolCall.name + "...");
 
@@ -262,9 +238,9 @@ namespace ClaudePilot
                         catch (Exception ex)
                         {
                             result = "{\"error\":\"" + EscapeJson(ex.Message) + "\"}";
-                            Debug.LogError("[ClaudePilot] Tool error: " + ex.Message);
+                            Debug.LogError("[GPTPilot] Tool error: " + ex.Message);
                         }
-                        Debug.Log("[ClaudePilot] Tool result: " + (result.Length > 200 ? result.Substring(0, 200) + "..." : result));
+                        Debug.Log("[GPTPilot] Tool result: " + (result.Length > 200 ? result.Substring(0, 200) + "..." : result));
 
                         // Check if this tool will cause a scene change
                         if (sceneChangingTools.Contains(toolCall.name) && !result.Contains("\"error\""))
@@ -273,7 +249,7 @@ namespace ClaudePilot
                             pendingContinue = true;
                             pendingLoop = loop + 1; // Continue at next loop iteration
                             messages.Add(new ToolResultEntry { toolCallId = toolCall.id, content = result });
-                            Debug.Log("[ClaudePilot] Scene-changing tool detected, marking for continuation at loop " + pendingLoop);
+                            Debug.Log("[GPTPilot] Scene-changing tool detected, marking for continuation at loop " + pendingLoop);
                             // Coroutine will die here, new scene will pick it up
                             yield break;
                         }
@@ -409,7 +385,7 @@ namespace ClaudePilot
             var sb = new StringBuilder();
             sb.Append("{");
             sb.Append("\"model\":\"").Append(EscapeJson(Settings.model)).Append("\",");
-            sb.Append("\"max_tokens\":4096,");
+            sb.Append("\"store\":false,\"parallel_tool_calls\":false,\"max_completion_tokens\":4096,");
 
             // Messages array - start with system prompt
             sb.Append("\"messages\":[");
@@ -487,7 +463,7 @@ namespace ClaudePilot
             if (chatWindow != null)
                 chatWindow.SetStatus("Waiting for: " + baseTool + "...");
 
-            Debug.Log("[ClaudePilot] Waiting for autopilot: " + baseTool);
+            Debug.Log("[GPTPilot] Waiting for autopilot: " + baseTool);
 
             float timeout = 600f;
             float elapsed = 0f;
@@ -504,7 +480,7 @@ namespace ClaudePilot
                 }
 
                 string status = toolExecutor.ExecuteTool("wait_for_autopilot", new Dictionary<string, string>());
-                Debug.Log("[ClaudePilot] Autopilot status: " + status);
+                Debug.Log("[GPTPilot] Autopilot status: " + status);
 
                 // Check if all autopilots are idle/unavailable (not running)
                 // Status format: {"success":true,"autopilots":{"ascent":"running","landing":"idle",...}}
@@ -514,7 +490,7 @@ namespace ClaudePilot
                     string telemetry = toolExecutor.ExecuteTool("get_vessel_telemetry", new Dictionary<string, string>());
                     string orbit = toolExecutor.ExecuteTool("get_orbit_info", new Dictionary<string, string>());
                     result = "{\"status\":\"completed\",\"tool\":\"" + baseTool + "\",\"telemetry\":" + telemetry + ",\"orbit\":" + orbit + "}";
-                    Debug.Log("[ClaudePilot] Autopilot completed: " + baseTool);
+                    Debug.Log("[GPTPilot] Autopilot completed: " + baseTool);
                     break;
                 }
 
@@ -557,7 +533,7 @@ namespace ClaudePilot
             }
 
             // Must start with user or tool
-            while (messages.Count > 0 && messages[0].role == "assistant")
+            while (messages.Count > 0 && messages[0].role != "user")
                 messages.RemoveAt(0);
         }
 
@@ -717,8 +693,8 @@ namespace ClaudePilot
         private static string ExtractStringValueAfter(string json, int startIndex)
         {
             int i = startIndex;
-            while (i < json.Length && json[i] != '"') i++;
-            if (i >= json.Length) return null;
+            while (i < json.Length && char.IsWhiteSpace(json[i])) i++;
+            if (i >= json.Length || json[i] != '"') return null;
 
             i++;
             var sb = new StringBuilder();
@@ -748,3 +724,4 @@ namespace ClaudePilot
         }
     }
 }
+

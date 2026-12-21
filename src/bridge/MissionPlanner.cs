@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     public enum MissionStepType
     {
@@ -778,3 +778,4 @@ namespace ClaudePilot
         }
     }
 }
+

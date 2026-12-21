@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     public class TelemetryData
     {
@@ -343,3 +343,4 @@ namespace ClaudePilot
         }
     }
 }
+

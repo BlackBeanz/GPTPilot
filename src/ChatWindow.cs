@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     public class ChatMessage
     {
@@ -41,7 +41,7 @@ namespace ClaudePilot
 
         public ChatWindow()
         {
-            windowId = "ClaudePilot_Chat".GetHashCode();
+            windowId = "GPTPilot_Chat".GetHashCode();
             windowRect = new Rect(
                 Settings.windowPosX,
                 Settings.windowPosY,
@@ -78,7 +78,7 @@ namespace ClaudePilot
                 windowId,
                 windowRect,
                 DrawWindow,
-                "ClaudePilot - " + Settings.ModelDisplayName
+                "GPTPilot - " + Settings.ModelDisplayName
             );
 
             Settings.windowPosX = windowRect.x;
@@ -154,23 +154,7 @@ namespace ClaudePilot
 
         private void DrawModelSelector()
         {
-            string[] labels = { "H", "S", "O" };
-            string[] models = {
-                "claude-haiku-4-5-20251001",
-                "claude-sonnet-4-6",
-                "claude-opus-4-6"
-            };
-
-            for (int i = 0; i < models.Length; i++)
-            {
-                bool isActive = Settings.model == models[i];
-                GUI.color = isActive ? Color.green : Color.gray;
-                if (GUILayout.Button(labels[i], GUILayout.Width(25)))
-                {
-                    Settings.model = models[i];
-                }
-            }
-            GUI.color = Color.white;
+            GUILayout.Label(Settings.allowActions ? "Control" : "Read only");
         }
 
         private void DrawMissionPlan()
@@ -312,3 +296,4 @@ namespace ClaudePilot
         }
     }
 }
+

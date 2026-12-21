@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     public class ToolExecutor
     {
@@ -33,6 +33,7 @@ namespace ClaudePilot
         {
             try
             {
+                if (!Settings.Allowed(toolName)) return "{\"error\":\"Read only. Enable control in Cfg.\"}";
                 switch (toolName)
                 {
                     case "get_vessel_telemetry":
@@ -568,3 +569,4 @@ namespace ClaudePilot
         }
     }
 }
+

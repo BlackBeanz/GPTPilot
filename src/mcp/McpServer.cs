@@ -6,10 +6,10 @@ using System.Text;
 using System.Threading;
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     /// <summary>
-    /// Optional MCP (Model Context Protocol) server that exposes all ClaudePilot tools
+    /// Optional MCP (Model Context Protocol) server that exposes all GPTPilot tools
     /// over HTTP so external agents (Claude Code, custom scripts, etc.) can control KSP.
     ///
     /// Uses JSON-RPC over HTTP with SSE transport per the MCP spec.
@@ -63,11 +63,11 @@ namespace ClaudePilot
                 listenerThread.IsBackground = true;
                 listenerThread.Start();
 
-                Debug.Log("[ClaudePilot] MCP server started on port " + port);
+                Debug.Log("[GPTPilot] MCP server started on port " + port);
             }
             catch (Exception ex)
             {
-                Debug.LogError("[ClaudePilot] MCP server failed to start: " + ex.Message);
+                Debug.LogError("[GPTPilot] MCP server failed to start: " + ex.Message);
                 running = false;
             }
         }
@@ -85,7 +85,7 @@ namespace ClaudePilot
             }
             catch { }
 
-            Debug.Log("[ClaudePilot] MCP server stopped.");
+            Debug.Log("[GPTPilot] MCP server stopped.");
         }
 
         /// <summary>
@@ -129,7 +129,7 @@ namespace ClaudePilot
                 catch (Exception ex)
                 {
                     if (running)
-                        Debug.LogError("[ClaudePilot] MCP listener error: " + ex.Message);
+                        Debug.LogError("[GPTPilot] MCP listener error: " + ex.Message);
                 }
             }
         }
@@ -141,14 +141,10 @@ namespace ClaudePilot
                 var request = context.Request;
                 var response = context.Response;
 
-                // CORS headers for browser-based clients
-                response.Headers.Add("Access-Control-Allow-Origin", "*");
-                response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-                response.Headers.Add("Access-Control-Allow-Headers", "Content-Type");
-
-                if (request.HttpMethod == "OPTIONS")
+                if (request.Headers["Origin"] != null || !IPAddress.IsLoopback(request.RemoteEndPoint.Address)
+                    || (request.Url.Host != "127.0.0.1" && request.Url.Host != "localhost"))
                 {
-                    response.StatusCode = 204;
+                    response.StatusCode = 403;
                     response.Close();
                     return;
                 }
@@ -158,7 +154,7 @@ namespace ClaudePilot
                 if (request.HttpMethod == "GET" && (path == "" || path == "/"))
                 {
                     // Health check / info endpoint
-                    SendJson(response, 200, "{\"name\":\"ClaudePilot\",\"version\":\"1.0\",\"status\":\"running\","
+                    SendJson(response, 200, "{\"name\":\"GPTPilot\",\"version\":\"1.0\",\"status\":\"running\","
                         + "\"protocol\":\"mcp\",\"tools\":" + ToolDefinitions.GetOpenAIToolsJson() + "}");
                     return;
                 }
@@ -194,7 +190,7 @@ namespace ClaudePilot
             }
             catch (Exception ex)
             {
-                Debug.LogError("[ClaudePilot] MCP request error: " + ex.Message);
+                Debug.LogError("[GPTPilot] MCP request error: " + ex.Message);
                 try
                 {
                     SendJson(context.Response, 500, "{\"error\":\"" + EscapeJson(ex.Message) + "\"}");
@@ -257,7 +253,7 @@ namespace ClaudePilot
                     SendJsonRpc(response, id,
                         "{\"protocolVersion\":\"2025-03-26\","
                         + "\"capabilities\":{\"tools\":{}},"
-                        + "\"serverInfo\":{\"name\":\"ClaudePilot\",\"version\":\"1.0\"}}");
+                        + "\"serverInfo\":{\"name\":\"GPTPilot\",\"version\":\"1.0\"}}");
                     break;
 
                 case "initialized":
@@ -507,3 +503,4 @@ namespace ClaudePilot
         }
     }
 }
+

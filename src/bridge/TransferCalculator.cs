@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     /// <summary>
     /// Calculates Hohmann transfer parameters between orbits.
@@ -266,3 +266,4 @@ namespace ClaudePilot
         }
     }
 }
+

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     public class SceneController
     {
@@ -209,3 +209,4 @@ namespace ClaudePilot
         }
     }
 }
+

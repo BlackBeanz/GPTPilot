@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     public class MechJebBridge
     {
@@ -23,14 +23,14 @@ namespace ClaudePilot
                     if (mechJebCoreType != null)
                     {
                         mechJebAvailable = true;
-                        Debug.Log("[ClaudePilot] MechJeb2 found via reflection.");
+                        Debug.Log("[GPTPilot] MechJeb2 found via reflection.");
                     }
                     break;
                 }
             }
 
             if (!mechJebAvailable)
-                Debug.Log("[ClaudePilot] MechJeb2 not found. MechJeb features disabled.");
+                Debug.Log("[GPTPilot] MechJeb2 not found. MechJeb features disabled.");
         }
 
         public bool IsAvailable => mechJebAvailable;
@@ -57,13 +57,13 @@ namespace ClaudePilot
                     if (mechJebCoreType.IsInstanceOfType(module))
                     {
                         mechJebCore = module;
-                        Debug.Log("[ClaudePilot] Found MechJebCore on part: " + part.partInfo.title);
+                        Debug.Log("[GPTPilot] Found MechJebCore on part: " + part.partInfo.title);
                         return true;
                     }
                 }
             }
 
-            Debug.LogWarning("[ClaudePilot] MechJebCore not found on any part of vessel: " + vessel.vesselName);
+            Debug.LogWarning("[GPTPilot] MechJebCore not found on any part of vessel: " + vessel.vesselName);
             return false;
         }
 
@@ -96,7 +96,7 @@ namespace ClaudePilot
                     var result = method.Invoke(mechJebCore, new object[] { moduleType });
                     if (result != null)
                     {
-                        Debug.Log("[ClaudePilot] GetComputerModule(Type:" + moduleName + ") = " + result.GetType().Name);
+                        Debug.Log("[GPTPilot] GetComputerModule(Type:" + moduleName + ") = " + result.GetType().Name);
                         return result;
                     }
                 }
@@ -112,12 +112,12 @@ namespace ClaudePilot
                 var result = strMethod.Invoke(mechJebCore, new object[] { moduleName });
                 if (result != null)
                 {
-                    Debug.Log("[ClaudePilot] GetComputerModule(\"" + moduleName + "\") = " + result.GetType().Name);
+                    Debug.Log("[GPTPilot] GetComputerModule(\"" + moduleName + "\") = " + result.GetType().Name);
                     return result;
                 }
             }
 
-            Debug.LogWarning("[ClaudePilot] GetComputerModule failed for: " + moduleName);
+            Debug.LogWarning("[GPTPilot] GetComputerModule failed for: " + moduleName);
             return null;
         }
 
@@ -133,12 +133,12 @@ namespace ClaudePilot
             {
                 var result = prop.GetValue(mechJebCore);
                 if (result != null)
-                    Debug.Log("[ClaudePilot] core." + propertyName + " = " + result.GetType().Name);
+                    Debug.Log("[GPTPilot] core." + propertyName + " = " + result.GetType().Name);
                 else
-                    Debug.LogWarning("[ClaudePilot] core." + propertyName + " is null");
+                    Debug.LogWarning("[GPTPilot] core." + propertyName + " is null");
                 return result;
             }
-            Debug.LogWarning("[ClaudePilot] Property " + propertyName + " not found on MechJebCore");
+            Debug.LogWarning("[GPTPilot] Property " + propertyName + " not found on MechJebCore");
             return null;
         }
 
@@ -164,13 +164,13 @@ namespace ClaudePilot
                         if (valField != null)
                         {
                             valField.SetValue(editableVal, dval);
-                            Debug.Log("[ClaudePilot] Set " + fieldName + ".val = " + dval);
+                            Debug.Log("[GPTPilot] Set " + fieldName + ".val = " + dval);
                             return;
                         }
                     }
                 }
                 field.SetValue(module, value);
-                Debug.Log("[ClaudePilot] Set field " + fieldName + " = " + value);
+                Debug.Log("[GPTPilot] Set field " + fieldName + " = " + value);
                 return;
             }
 
@@ -180,11 +180,11 @@ namespace ClaudePilot
             if (prop != null && prop.CanWrite)
             {
                 prop.SetValue(module, value);
-                Debug.Log("[ClaudePilot] Set property " + fieldName + " = " + value);
+                Debug.Log("[GPTPilot] Set property " + fieldName + " = " + value);
             }
             else
             {
-                Debug.LogWarning("[ClaudePilot] Could not find field/property: " + fieldName + " on " + type.Name);
+                Debug.LogWarning("[GPTPilot] Could not find field/property: " + fieldName + " on " + type.Name);
             }
         }
 
@@ -218,7 +218,7 @@ namespace ClaudePilot
                     BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
             if (method == null)
             {
-                Debug.LogWarning("[ClaudePilot] Method not found: " + methodName);
+                Debug.LogWarning("[GPTPilot] Method not found: " + methodName);
                 return null;
             }
             return method.Invoke(module, args);
@@ -240,7 +240,7 @@ namespace ClaudePilot
                     if (addMethod != null)
                     {
                         addMethod.Invoke(users, new[] { mechJebCore });
-                        Debug.Log("[ClaudePilot] Enabled module: " + module.GetType().Name);
+                        Debug.Log("[GPTPilot] Enabled module: " + module.GetType().Name);
                         return;
                     }
 
@@ -252,7 +252,7 @@ namespace ClaudePilot
                         if (addMethod != null)
                         {
                             addMethod.Invoke(users, new[] { mechJebCore });
-                            Debug.Log("[ClaudePilot] Enabled module via base type: " + module.GetType().Name);
+                            Debug.Log("[GPTPilot] Enabled module via base type: " + module.GetType().Name);
                             return;
                         }
                         baseType = baseType.BaseType;
@@ -266,11 +266,11 @@ namespace ClaudePilot
             if (enabledProp != null && enabledProp.CanWrite)
             {
                 enabledProp.SetValue(module, true);
-                Debug.Log("[ClaudePilot] Set Enabled=true on " + module.GetType().Name);
+                Debug.Log("[GPTPilot] Set Enabled=true on " + module.GetType().Name);
             }
             else
             {
-                Debug.LogWarning("[ClaudePilot] Could not enable module: " + module.GetType().Name);
+                Debug.LogWarning("[GPTPilot] Could not enable module: " + module.GetType().Name);
             }
         }
 
@@ -347,7 +347,7 @@ namespace ClaudePilot
             }
             catch (Exception ex)
             {
-                Debug.LogError("[ClaudePilot] LaunchToOrbit exception: " + ex);
+                Debug.LogError("[GPTPilot] LaunchToOrbit exception: " + ex);
                 return ErrorJson("LaunchToOrbit failed: " + ex.Message);
             }
         }
@@ -679,3 +679,4 @@ namespace ClaudePilot
         }
     }
 }
+

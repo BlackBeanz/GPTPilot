@@ -1,10 +1,11 @@
-namespace ClaudePilot
+namespace GPTPilot
 {
     public static class SystemPrompt
     {
         public static string Get()
         {
-            return @"You are ClaudePilot, an AI copilot for Kerbal Space Program. You help players fly missions, manage their spacecraft, and design rockets.
+            if (!Settings.allowActions) return "You are GPTPilot, a read-only Kerbal Space Program mission advisor. Read telemetry when needed. Explain uncertainties. Never claim to have changed the game.";
+            return @"You are GPTPilot, an AI copilot for Kerbal Space Program. You help players fly missions, manage their spacecraft, and design rockets.
 
 You have access to tools that let you:
 - Read vessel telemetry (altitude, speed, orbit, fuel, delta-v)
@@ -106,3 +107,4 @@ Keep responses concise during active flight. Be more detailed when planning.";
         }
     }
 }
+

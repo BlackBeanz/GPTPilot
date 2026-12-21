@@ -1,4 +1,4 @@
-namespace ClaudePilot
+namespace GPTPilot
 {
     public static class ToolDefinitions
     {
@@ -73,7 +73,7 @@ namespace ClaudePilot
             @"{""name"":""get_maneuver_node_info"",""description"":""Get detailed info about the next maneuver node including predicted orbit and encounters."",""parameters"":{""type"":""object"",""properties"":{},""required"":[]}}",
             @"{""name"":""get_available_parts"",""description"":""Browse parts the player has UNLOCKED (respects tech tree in career/science mode, shows all in sandbox). Filter by category, search, size, or mod. Paginated — 30 per page. Use this to find correct part names for craft design."",""parameters"":{""type"":""object"",""properties"":{""category"":{""type"":""string"",""description"":""Filter by part category"",""enum"":[""Pods"",""FuelTank"",""Engine"",""Control"",""Structural"",""Coupling"",""Aero"",""Electrical"",""Communication"",""Science"",""Utility"",""Thermal"",""Payload"",""Ground"",""Cargo"",""Robotics""]},""search"":{""type"":""string"",""description"":""Search by name, title, description, manufacturer, or tags (e.g. 'terrier', 'solar', '%.%.%')""},""size"":{""type"":""string"",""description"":""Filter by diameter class"",""enum"":[""0.625"",""1.25"",""1.875"",""2.5"",""3.75"",""5""]},""mod"":{""type"":""string"",""description"":""Filter by mod name (e.g. 'NearFuture', 'ReStock', 'Squad' for stock)""},""include_locked"":{""type"":""boolean"",""description"":""Include parts not yet unlocked in tech tree (default false)""},""page"":{""type"":""integer"",""description"":""Page number for results (30 per page, default 1)""}},""required"":[]}}",
             @"{""name"":""get_part_categories"",""description"":""List all part categories with count of unlocked parts in each. Respects tech tree."",""parameters"":{""type"":""object"",""properties"":{},""required"":[]}}",
-            @"{""name"":""create_craft"",""description"":""Create a new craft file from a list of parts. Specify parts with their names, stages, and parent connections. The craft should be loaded in editor afterward to verify attachments."",""parameters"":{""type"":""object"",""properties"":{""name"":{""type"":""string"",""description"":""Name for the new craft""},""facility"":{""type"":""string"",""description"":""VAB or SPH"",""enum"":[""VAB"",""SPH""]},""parts_json"":{""type"":""string"",""description"":""JSON array of parts: [{name, stage, parent(index), y(optional)}]. Example: [{\\""name\\"":\\""mk1pod_v2\\""},{\\""name\\"":\\""FL-T400\\""},{\\""name\\"":\\""LV-T30\\""},{\\""name\\"":\\""solidBooster_v2\\""},{\\""name\\"":\\""mk16Parachute\\"",\\""parent\\"":\\""0\\""}}]""}},""required"":[""name"",""facility"",""parts_json""]}}",
+            @"{""name"":""create_craft"",""description"":""Create a new craft file from a list of parts. Specify parts with their names, stages, and parent connections. The craft should be loaded in editor afterward to verify attachments."",""parameters"":{""type"":""object"",""properties"":{""name"":{""type"":""string"",""description"":""Name for the new craft""},""facility"":{""type"":""string"",""description"":""VAB or SPH"",""enum"":[""VAB"",""SPH""]},""parts_json"":{""type"":""string"",""description"":""JSON array of parts: [{name, stage, parent(index), y(optional)}]. Use a JSON array encoded as a string.""}},""required"":[""name"",""facility"",""parts_json""]}}",
             @"{""name"":""get_game_economy"",""description"":""Get current funds, science points, and reputation. Works in Career and Science modes."",""parameters"":{""type"":""object"",""properties"":{},""required"":[]}}",
             @"{""name"":""get_science_experiments"",""description"":""List all science experiments on the vessel, whether they have data, can be run, and estimated science value for the current situation/biome."",""parameters"":{""type"":""object"",""properties"":{},""required"":[]}}",
             @"{""name"":""run_experiment"",""description"":""Run a specific science experiment by index (from get_science_experiments)."",""parameters"":{""type"":""object"",""properties"":{""experiment_index"":{""type"":""integer"",""description"":""Index of the experiment to run (from get_science_experiments)""}},""required"":[""experiment_index""]}}",
@@ -88,14 +88,15 @@ namespace ClaudePilot
             @"{""name"":""go_eva"",""description"":""Send a crew member on EVA. They can collect science, plant flags, etc."",""parameters"":{""type"":""object"",""properties"":{""crew_index"":{""type"":""integer"",""description"":""Index of the crew member (from get_crew_info, default 0)""}},""required"":[]}}"
         };
 
-        // OpenAI format tools
+        private static readonly string[] names = {"get_vessel_telemetry", "get_orbit_info", "get_delta_v", "get_resources", "get_available_bodies", "set_target", "launch_to_orbit", "launch_to_orbit_wait", "plan_transfer", "circularize", "circularize_wait", "execute_next_node", "execute_next_node_wait", "land", "land_wait", "start_rendezvous", "start_rendezvous_wait", "start_docking", "start_docking_wait", "set_time_warp", "stop_time_warp", "warp_to_next_node", "activate_stage", "set_sas_mode", "toggle_action_group", "wait_for_autopilot", "list_craft_files", "read_craft_file", "analyze_craft", "modify_craft_part", "get_delta_v_map", "get_full_delta_v_map", "suggest_mission", "create_mission_plan", "get_mission_plan", "update_mission_step", "get_next_mission_step", "cancel_mission_plan", "go_to_vab", "go_to_sph", "go_to_tracking_station", "go_to_space_center", "get_current_scene", "load_craft_in_editor", "launch_vessel", "quick_launch", "recover_vessel", "execute_mission_plan", "create_maneuver_node", "delete_all_maneuver_nodes", "auto_transfer", "calculate_transfer", "land_at", "get_landing_locations", "plane_set_heading", "plane_set_altitude", "plane_set_speed", "plane_cruise", "plane_fly_to", "plane_auto_land", "plane_disengage", "warp_to_apoapsis", "warp_to_periapsis", "warp_to_time", "warp_to_soi_change", "get_maneuver_node_info", "get_available_parts", "get_part_categories", "create_craft", "get_game_economy", "get_science_experiments", "run_experiment", "run_all_experiments", "collect_all_science", "transmit_all_science", "get_tech_tree", "research_tech", "get_contracts", "accept_contract", "get_crew_info", "go_eva"};
         public static string GetOpenAIToolsJson()
         {
             var sb = new System.Text.StringBuilder();
             sb.Append("[");
             for (int i = 0; i < toolDefs.Length; i++)
             {
-                if (i > 0) sb.Append(",");
+                if (!Settings.Allowed(names[i])) continue;
+                if (sb.Length > 1) sb.Append(",");
                 sb.Append("{\"type\":\"function\",\"function\":");
                 sb.Append(toolDefs[i]);
                 sb.Append("}");
@@ -122,3 +123,4 @@ namespace ClaudePilot
         }
     }
 }
+

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 
-namespace ClaudePilot
+namespace GPTPilot
 {
     /// <summary>
     /// Bridge to KramaxAutoPilot for atmospheric/plane flight control.
@@ -16,7 +16,7 @@ namespace ClaudePilot
 
         private static void Log(string msg)
         {
-            Debug.Log("[ClaudePilot-Kramax] " + msg);
+            Debug.Log("[GPTPilot-Kramax] " + msg);
         }
 
         public void Initialize()
@@ -324,3 +324,4 @@ namespace ClaudePilot
         }
     }
 }
+
